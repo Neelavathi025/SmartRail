@@ -1,0 +1,150 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Schedule Management{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Schedule Management</h2>
+        <p class="text-muted mb-0">Publish train departures by date and manage running or delay status</p>
+    </div>
+    <button class="btn btn-sr-primary" data-bs-toggle="modal" data-bs-target="#addScheduleModal">
+        <i class="bi bi-calendar-plus me-1"></i>Add Schedule
+    </button>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#schedulesTable"
+                   placeholder="Search by train number, name, or YYYY-MM-DD...">
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="schedulesTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Train</th>
+                    <th>Corridor</th>
+                    <th>Journey Date</th>
+                    <th>Status</th>
+                    <th>Delay</th>
+                    <th>Active Bookings</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sc in schedules %}
+                    <tr>
+                        <td><span class="badge bg-dark me-1">{{ sc.train_number }}</span><strong>{{ sc.train_name }}</strong></td>
+                        <td>{{ sc.source_code }} &rarr; {{ sc.dest_code }}</td>
+                        <td class="fw-semibold">{{ sc.journey_date_str }}</td>
+                        <td>
+                            {% if sc.status == 'Scheduled' or sc.status == 'Running' %}
+                                <span class="badge sr-badge-confirmed">{{ sc.status }}</span>
+                            {% elif sc.status == 'Delayed' %}
+                                <span class="badge sr-badge-warning">Delayed</span>
+                            {% elif sc.status == 'Completed' %}
+                                <span class="badge sr-badge-completed">Completed</span>
+                            {% else %}
+                                <span class="badge sr-badge-cancelled">{{ sc.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ sc.delay_minutes }} min</td>
+                        <td>{{ sc.active_bookings }}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSchedModal-{{ sc.id }}"><i class="bi bi-pencil"></i></button>
+                            <form method="post" action="{{ url_for('admin.schedules') }}" class="d-inline"
+                                  onsubmit="return confirm('Delete this schedule?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="schedule_id" value="{{ sc.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="editSchedModal-{{ sc.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('admin.schedules') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="update_status">
+                                    <input type="hidden" name="schedule_id" value="{{ sc.id }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">Update Schedule ({{ sc.train_number }} &bull; {{ sc.journey_date_str }})</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body row g-3">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Status</label>
+                                            <select name="status" class="form-select">
+                                                {% for st in ['Scheduled', 'Running', 'Delayed', 'Completed', 'Cancelled'] %}
+                                                    <option value="{{ st }}" {% if sc.status == st %}selected{% endif %}>{{ st }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Delay (Minutes)</label>
+                                            <input type="number" name="delay_minutes" class="form-control" value="{{ sc.delay_minutes }}" min="0">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sr-primary">Update Status</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addScheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" action="{{ url_for('admin.schedules') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="add">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Create Train Schedule</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Train</label>
+                        <select name="train_id" class="form-select" required>
+                            {% for t in trains %}
+                                <option value="{{ t.id }}">{{ t.train_number }} - {{ t.train_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Journey Date</label>
+                        <input type="date" name="journey_date" class="form-control" value="{{ default_date }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Delayed">Delayed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sr-primary">Add Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Passenger Registration{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="sr-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="sr-stat-icon mb-2"><i class="bi bi-person-plus-fill"></i></span>
+                    <h3 class="fw-bold mb-1">Create SmartRail Account</h3>
+                    <p class="small text-muted mb-0">Register as a passenger to book tickets and manage journeys</p>
+                </div>
+
+                <form method="post" action="{{ url_for('auth.register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Full Name *</label>
+                            <input type="text" name="full_name" class="form-control" value="{{ form.get('full_name', '') }}" required minlength="2" placeholder="e.g. Ananya Verma">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email Address *</label>
+                            <input type="email" name="email" class="form-control" value="{{ form.get('email', '') }}" required placeholder="ananya@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">10-Digit Mobile Number *</label>
+                            <input type="tel" name="phone" class="form-control" value="{{ form.get('phone', '') }}" required pattern="[0-9]{10}" placeholder="9876543210">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Age</label>
+                            <input type="number" name="age" class="form-control" value="{{ form.get('age', '') }}" min="5" max="120" placeholder="25">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Gender</label>
+                            <select name="gender" class="form-select">
+                                <option value="">Select</option>
+                                <option value="Male" {% if form.get('gender') == 'Male' %}selected{% endif %}>Male</option>
+                                <option value="Female" {% if form.get('gender') == 'Female' %}selected{% endif %}>Female</option>
+                                <option value="Other" {% if form.get('gender') == 'Other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">ID Proof Type</label>
+                            <select name="id_proof_type" class="form-select">
+                                <option value="Aadhaar">Aadhaar</option>
+                                <option value="PAN">PAN Card</option>
+                                <option value="Passport">Passport</option>
+                                <option value="Driving License">Driving License</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">ID Proof Number (Optional)</label>
+                            <input type="text" name="id_proof_number" class="form-control" value="{{ form.get('id_proof_number', '') }}" placeholder="XXXX-XXXX-1234">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Password *</label>
+                            <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min 6 characters">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Confirm Password *</label>
+                            <input type="password" name="confirm_password" class="form-control" required minlength="6" placeholder="Repeat password">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-sr-primary w-100 py-2 mt-4">
+                        <i class="bi bi-check-circle me-1"></i>Register Account
+                    </button>
+                </form>
+
+                <div class="text-center small mt-3">
+                    Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign In Here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

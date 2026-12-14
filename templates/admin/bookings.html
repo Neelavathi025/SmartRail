@@ -1,0 +1,85 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Booking Management{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Booking Management</h2>
+    <p class="text-muted mb-0">Inspect passenger reservations, view e-tickets, or issue administrative cancellations</p>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#bookingsTable"
+                   placeholder="Search PNR, passenger name, or train...">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="Confirmed" {% if status_filter == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="bookingsTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>PNR</th>
+                    <th>Account Holder</th>
+                    <th>Train &amp; Route</th>
+                    <th>Date / Class</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                    <tr>
+                        <td><code>{{ b.pnr_number }}</code></td>
+                        <td>
+                            <div class="fw-bold">{{ b.user_name }}</div>
+                            <div class="text-muted">{{ b.pax_count }} passenger(s)</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ b.train_number }} {{ b.train_name }}</div>
+                            <div class="text-muted">{{ b.source_code }} &rarr; {{ b.dest_code }}</div>
+                        </td>
+                        <td>{{ b.journey_date_str }} &bull; {{ b.travel_class }}</td>
+                        <td class="fw-semibold">{{ b.final_amount|inr }}</td>
+                        <td>
+                            {% if b.booking_status == 'Confirmed' %}
+                                <span class="badge sr-badge-confirmed">Confirmed</span>
+                            {% elif b.booking_status == 'Completed' %}
+                                <span class="badge sr-badge-completed">Completed</span>
+                            {% else %}
+                                <span class="badge sr-badge-cancelled">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('booking.view_ticket', pnr_number=b.pnr_number) }}" class="btn btn-sm btn-outline-primary">Ticket</a>
+                            {% if b.booking_status == 'Confirmed' %}
+                                <form method="post" action="{{ url_for('admin.bookings') }}" class="d-inline"
+                                      onsubmit="return confirm('Cancel booking PNR {{ b.pnr_number }} and process refund?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="pnr_number" value="{{ b.pnr_number }}">
+                                    <input type="hidden" name="reason" value="Administrative cancellation">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

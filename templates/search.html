@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Train Search{% endblock %}
+
+{% block content %}
+<div class="bg-white border-bottom py-4">
+    <div class="container">
+        <form action="{{ url_for('main.search') }}" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">From Station</label>
+                <select name="from" class="form-select" required>
+                    <option value="">Select Origin</option>
+                    {% for s in stations %}
+                        <option value="{{ s.code }}" {% if s.code == from_code %}selected{% endif %}>
+                            {{ s.code }} - {{ s.city }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1 text-center d-none d-md-block">
+                <button type="button" class="btn btn-outline-primary rounded-circle" data-swap-stations title="Swap Stations">
+                    <i class="bi bi-arrow-left-right"></i>
+                </button>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">To Station</label>
+                <select name="to" class="form-select" required>
+                    <option value="">Select Destination</option>
+                    {% for s in stations %}
+                        <option value="{{ s.code }}" {% if s.code == to_code %}selected{% endif %}>
+                            {{ s.code }} - {{ s.city }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Journey Date</label>
+                <input type="date" name="date" class="form-control" value="{{ journey_date }}" min="{{ today_str }}" required>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-sr-primary">
+                    <i class="bi bi-search me-1"></i>Search Trains
+                </button>
+            </div>
+
+            <!-- Filters & Sort -->
+            <div class="col-12">
+                <div class="row g-2 pt-2 border-top mt-1 align-items-center">
+                    <div class="col-md-3">
+                        <select name="travel_class" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Travel Classes</option>
+                            {% for code, label in class_labels.items() %}
+                                <option value="{{ code }}" {% if travel_class == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="train_type" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Train Types</option>
+                            {% for tt in ['Rajdhani', 'Shatabdi', 'Vande Bharat', 'Superfast', 'Express', 'Mail'] %}
+                                <option value="{{ tt }}" {% if train_type == tt %}selected{% endif %}>{{ tt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="sort_by" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="departure" {% if sort_by == 'departure' %}selected{% endif %}>Sort: Earliest Departure</option>
+                            <option value="duration" {% if sort_by == 'duration' %}selected{% endif %}>Sort: Fastest Duration</option>
+                            <option value="fare" {% if sort_by == 'fare' %}selected{% endif %}>Sort: Lowest Fare</option>
+                            <option value="availability" {% if sort_by == 'availability' %}selected{% endif %}>Sort: Most Available Seats</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-md-end small text-muted">
+                        {% if searched %}
+                            <strong>{{ trains|length }}</strong> train(s) found
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container py-4">
+    {% if not searched %}
+        <div class="sr-card p-5 text-center">
+            <i class="bi bi-compass display-4 text-primary mb-3 d-block"></i>
+            <h4 class="fw-bold">Find Your Train</h4>
+            <p class="text-muted mb-3">Select origin, destination, and journey date above to view available trains, seat availability, and fares.</p>
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <a href="{{ url_for('main.search', **{'from': 'NDLS', 'to': 'MMCT', 'date': journey_date}) }}" class="btn btn-sm btn-outline-primary rounded-pill">NDLS &rarr; MMCT</a>
+                <a href="{{ url_for('main.search', **{'from': 'NDLS', 'to': 'HWH', 'date': journey_date}) }}" class="btn btn-sm btn-outline-primary rounded-pill">NDLS &rarr; HWH</a>
+                <a href="{{ url_for('main.search', **{'from': 'NDLS', 'to': 'BPL', 'date': journey_date}) }}" class="btn btn-sm btn-outline-primary rounded-pill">NDLS &rarr; BPL</a>
+                <a href="{{ url_for('main.search', **{'from': 'MMCT', 'to': 'ADI', 'date': journey_date}) }}" class="btn btn-sm btn-outline-primary rounded-pill">MMCT &rarr; ADI</a>
+                <a href="{{ url_for('main.search', **{'from': 'PUNE', 'to': 'CSMT', 'date': journey_date}) }}" class="btn btn-sm btn-outline-primary rounded-pill">PUNE &rarr; CSMT</a>
+            </div>
+        </div>
+    {% elif not trains %}
+        <div class="sr-card p-5 text-center">
+            <i class="bi bi-train-front display-4 text-muted mb-3 d-block"></i>
+            <h4 class="fw-bold">No Direct Trains Found</h4>
+            <p class="text-muted mb-0">
+                No scheduled trains matched <strong>{{ from_code }}</strong> to <strong>{{ to_code }}</strong> on <strong>{{ journey_date }}</strong> with your selected filters.
+                Try clearing filters or selecting another date within the next 7 days.
+            </p>
+        </div>
+    {% else %}
+        {% for t in trains %}
+            <div class="sr-train-card">
+                <div class="row align-items-center g-3 mb-3">
+                    <div class="col-lg-4">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-dark">{{ t.train_number }}</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary">{{ t.train_type }}</span>
+                            {% if t.schedule_status == 'Delayed' %}
+                                <span class="badge sr-badge-warning">Delayed +{{ t.delay_minutes }}m</span>
+                            {% endif %}
+                        </div>
+                        <h5 class="fw-bold mb-1">{{ t.train_name }}</h5>
+                        <div class="small text-muted">
+                            Runs: {{ t.running_days }} &bull;
+                            <a class="text-decoration-none" data-bs-toggle="collapse" href="#route-{{ t.schedule_id }}" role="button">
+                                <i class="bi bi-signpost-split me-1"></i>View Route ({{ t.stops|length }} stops)
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="d-flex align-items-center justify-content-between text-center">
+                            <div>
+                                <div class="fs-4 fw-bold text-dark">{{ t.departure_time }}</div>
+                                <div class="small fw-semibold text-primary">{{ t.source_code }}</div>
+                                <div class="small text-muted">{{ t.source_city }}</div>
+                            </div>
+                            <div class="flex-grow-1 px-3">
+                                <div class="small text-muted fw-semibold">{{ t.duration_label }}</div>
+                                <div class="sr-route-line"></div>
+                                <div class="small text-muted">{{ t.distance_km }} km</div>
+                            </div>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark">{{ t.arrival_time }}</div>
+                                <div class="small fw-semibold text-primary">{{ t.dest_code }}</div>
+                                <div class="small text-muted">{{ t.dest_city }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 text-lg-end">
+                        <div class="small text-muted">Starting from</div>
+                        <div class="fs-4 fw-bold text-primary">{{ t.min_fare|inr }}</div>
+                        <div class="small text-muted">{{ t.journey_date }}</div>
+                    </div>
+                </div>
+
+                <!-- Route Collapse -->
+                <div class="collapse mb-3" id="route-{{ t.schedule_id }}">
+                    <div class="p-3 rounded-3 bg-light border">
+                        <div class="small fw-bold mb-2 text-uppercase text-muted">Train Route Schedule</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0 small">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Station</th>
+                                        <th>Arrival</th>
+                                        <th>Departure</th>
+                                        <th>Day</th>
+                                        <th>Distance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for st in t.stops %}
+                                        <tr {% if st.station_code == t.source_code or st.station_code == t.dest_code %}class="table-primary fw-semibold"{% endif %}>
+                                            <td>{{ st.stop_order }}</td>
+                                            <td>{{ st.station_code }} - {{ st.station_name }}</td>
+                                            <td>{{ st.arrival_fmt or 'Origin' }}</td>
+                                            <td>{{ st.departure_fmt or 'End' }}</td>
+                                            <td>Day {{ st.day_number }}</td>
+                                            <td>{{ st.distance_from_source_km }} km</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Available Classes -->
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                    {% for c in t.classes %}
+                        <div class="sr-class-tile flex-grow-1 flex-md-grow-0">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold">{{ c.travel_class }}</span>
+                                <span class="fw-bold text-primary">{{ c.per_passenger_fare|inr }}</span>
+                            </div>
+                            <div class="small mb-2">
+                                {% if c.available_seats > 10 %}
+                                    <span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>AVL {{ c.available_seats }}</span>
+                                {% elif c.available_seats > 0 %}
+                                    <span class="text-warning fw-semibold"><i class="bi bi-exclamation-circle me-1"></i>Only {{ c.available_seats }} left</span>
+                                {% else %}
+                                    <span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i>Sold Out</span>
+                                {% endif %}
+                            </div>
+                            {% if c.available_seats > 0 %}
+                                <a href="{{ url_for('booking.book_ticket', schedule_id=t.schedule_id, src=t.source_station_id, dst=t.dest_station_id, travel_class=c.travel_class) }}"
+                                   class="btn btn-sm btn-sr-primary w-100">
+                                    Book {{ c.travel_class }}
+                                </a>
+                            {% else %}
+                                <button class="btn btn-sm btn-secondary w-100" disabled>Waitlist Full</button>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

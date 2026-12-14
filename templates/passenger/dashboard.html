@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Passenger Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Banner -->
+    <div class="sr-card p-4 mb-4 bg-white border-start border-4 border-primary">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h2 class="fw-bold mb-1">Welcome back, {{ user.full_name }}!</h2>
+                <p class="text-muted mb-0">
+                    Manage your upcoming rail journeys, check PNR status, or book a new ticket.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('main.search') }}" class="btn btn-sr-primary">
+                    <i class="bi bi-plus-circle me-1"></i>Book New Ticket
+                </a>
+                <a href="{{ url_for('booking.my_bookings') }}" class="btn btn-outline-primary rounded-3">
+                    <i class="bi bi-ticket-perforated me-1"></i>All Bookings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="sr-stat-card d-flex align-items-center gap-3">
+                <div class="sr-stat-icon"><i class="bi bi-ticket-detailed-fill"></i></div>
+                <div>
+                    <div class="small text-muted">Total Bookings</div>
+                    <div class="fs-4 fw-bold">{{ stats.total }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sr-stat-card d-flex align-items-center gap-3">
+                <div class="sr-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-calendar-check-fill"></i></div>
+                <div>
+                    <div class="small text-muted">Upcoming Trips</div>
+                    <div class="fs-4 fw-bold">{{ stats.upcoming }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sr-stat-card d-flex align-items-center gap-3">
+                <div class="sr-stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-check2-all"></i></div>
+                <div>
+                    <div class="small text-muted">Completed</div>
+                    <div class="fs-4 fw-bold">{{ stats.completed }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="sr-stat-card d-flex align-items-center gap-3">
+                <div class="sr-stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-currency-rupee"></i></div>
+                <div>
+                    <div class="small text-muted">Active Fare Spent</div>
+                    <div class="fs-4 fw-bold">{{ stats.total_spent|inr }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Quick Search & Upcoming Journeys -->
+        <div class="col-lg-8">
+            <!-- Quick Train Search -->
+            <div class="sr-card p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-search text-primary me-2"></i>Quick Train Search</h5>
+                <form action="{{ url_for('main.search') }}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">From</label>
+                        <select name="from" class="form-select" required>
+                            {% for s in stations %}
+                                <option value="{{ s.code }}" {% if s.code == 'NDLS' %}selected{% endif %}>{{ s.code }} - {{ s.city }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-muted">To</label>
+                        <select name="to" class="form-select" required>
+                            {% for s in stations %}
+                                <option value="{{ s.code }}" {% if s.code == 'MMCT' %}selected{% endif %}>{{ s.code }} - {{ s.city }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold text-muted">Date</label>
+                        <input type="date" name="date" class="form-control" value="{{ default_date }}" min="{{ today_str }}" required>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-sr-primary">Find</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Upcoming Journeys -->
+            <div class="sr-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-train-front text-primary me-2"></i>Upcoming Journeys</h5>
+                    <a href="{{ url_for('booking.my_bookings', tab='upcoming') }}" class="small text-decoration-none">View All</a>
+                </div>
+                {% if upcoming %}
+                    <div class="d-grid gap-3">
+                        {% for b in upcoming %}
+                            <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                                    <div>
+                                        <span class="badge bg-dark me-1">{{ b.train_number }}</span>
+                                        <strong>{{ b.train_name }}</strong>
+                                        <div class="small text-muted">PNR: <code class="fw-bold">{{ b.pnr_number }}</code> &bull; Class: {{ b.travel_class }}</div>
+                                    </div>
+                                    <span class="badge sr-badge-confirmed rounded-pill px-3 py-1">Confirmed</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+                                    <div>
+                                        <strong>{{ b.source_code }}</strong> ({{ b.departure_time }}) &rarr; <strong>{{ b.dest_code }}</strong> ({{ b.arrival_time }})
+                                        &bull; Date: <strong>{{ b.journey_date_str }}</strong>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ url_for('booking.view_ticket', pnr_number=b.pnr_number) }}" class="btn btn-sm btn-outline-primary rounded-3">
+                                            <i class="bi bi-file-earmark-text me-1"></i>E-Ticket
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>
+                        No upcoming journeys booked yet. <a href="{{ url_for('main.search') }}">Search trains</a> to plan a trip!
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Previous / Recent Bookings -->
+            <div class="sr-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent &amp; Previous Reservations</h5>
+                    <a href="{{ url_for('booking.my_bookings') }}" class="small text-decoration-none">Full History</a>
+                </div>
+                {% if recent %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>PNR</th>
+                                    <th>Train &amp; Route</th>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in recent %}
+                                    <tr>
+                                        <td><code>{{ b.pnr_number }}</code></td>
+                                        <td>
+                                            <div class="fw-semibold">{{ b.train_number }} {{ b.train_name }}</div>
+                                            <div class="text-muted">{{ b.source_code }} &rarr; {{ b.dest_code }} ({{ b.travel_class }})</div>
+                                        </td>
+                                        <td>{{ b.journey_date_str }}</td>
+                                        <td class="fw-semibold">{{ b.final_amount|inr }}</td>
+                                        <td>
+                                            {% if b.effective_status == 'Confirmed' %}
+                                                <span class="badge sr-badge-confirmed">Confirmed</span>
+                                            {% elif b.effective_status == 'Completed' %}
+                                                <span class="badge sr-badge-completed">Completed</span>
+                                            {% else %}
+                                                <span class="badge sr-badge-cancelled">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{{ url_for('booking.view_ticket', pnr_number=b.pnr_number) }}" class="btn btn-sm btn-outline-secondary rounded-3">View</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No reservations found.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column: Passenger Profile -->
+        <div class="col-lg-4">
+            <div class="sr-card p-4">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <div class="sr-stat-icon"><i class="bi bi-person-fill"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ user.full_name }}</h5>
+                        <div class="small text-muted">{{ user.email }}</div>
+                    </div>
+                </div>
+                <form method="post" action="{{ url_for('booking.update_profile') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="full_name" class="form-control form-control-sm" value="{{ user.full_name }}" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Mobile Number</label>
+                        <input type="tel" name="phone" class="form-control form-control-sm" value="{{ user.phone }}" pattern="[0-9]{10}" required>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Age</label>
+                            <input type="number" name="age" class="form-control form-control-sm" value="{{ user.age or '' }}" min="5" max="120">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Gender</label>
+                            <select name="gender" class="form-select form-select-sm">
+                                <option value="">Select</option>
+                                <option value="Male" {% if user.gender == 'Male' %}selected{% endif %}>Male</option>
+                                <option value="Female" {% if user.gender == 'Female' %}selected{% endif %}>Female</option>
+                                <option value="Other" {% if user.gender == 'Other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold">ID Type</label>
+                            <select name="id_proof_type" class="form-select form-select-sm">
+                                {% for idt in ['Aadhaar', 'PAN', 'Passport', 'Driving License'] %}
+                                    <option value="{{ idt }}" {% if user.id_proof_type == idt %}selected{% endif %}>{{ idt }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold">ID Number</label>
+                            <input type="text" name="id_proof_number" class="form-control form-control-sm" value="{{ user.id_proof_number or '' }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-sr-navy w-100">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}About SmartRail{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="sr-card p-4 p-md-5 mb-4">
+                <span class="badge bg-primary bg-opacity-10 text-primary mb-2">Academic System Design Project</span>
+                <h1 class="fw-bold mb-3">About SmartRail</h1>
+                <p class="lead text-muted">
+                    SmartRail is a full-stack Railway Reservation and Operations Management System built to demonstrate relational database architecture, transactional seat allocation, role-based access control, and modern travel UI/UX.
+                </p>
+                <div class="alert alert-warning border-0 rounded-3 my-4">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>Academic Demonstration Disclaimer:</strong> SmartRail uses realistic sample Indian Railway station codes, train names, and fare models purely for educational demonstration. It does <strong>not</strong> connect to the official IRCTC portal or process real financial payments.
+                </div>
+
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        <h5 class="fw-bold"><i class="bi bi-layers text-primary me-2"></i>Architecture Stack</h5>
+                        <ul class="list-unstyled d-grid gap-2 text-muted small">
+                            <li><i class="bi bi-check2-circle text-success me-2"></i><strong>Frontend:</strong> HTML5, CSS3, Bootstrap 5, Vanilla JS</li>
+                            <li><i class="bi bi-check2-circle text-success me-2"></i><strong>Backend:</strong> Python &amp; Flask Blueprints</li>
+                            <li><i class="bi bi-check2-circle text-success me-2"></i><strong>Database:</strong> Relational MySQL 8.0 Schema (with automatic SQLite dev fallback)</li>
+                            <li><i class="bi bi-check2-circle text-success me-2"></i><strong>Security:</strong> Werkzeug password hashing, parameterized SQL, CSRF &amp; role guards</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="fw-bold"><i class="bi bi-person-badge text-primary me-2"></i>Demo Credentials</h5>
+                        <div class="p-3 rounded-3 bg-light border small">
+                            <div class="mb-2">
+                                <strong>Passenger Account:</strong><br>
+                                Email: <code>passenger@smartrail.in</code> &bull; Password: <code>Pass@1234</code>
+                            </div>
+                            <div>
+                                <strong>Administrator Account:</strong><br>
+                                Email: <code>admin@smartrail.in</code> &bull; Password: <code>Admin@1234</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

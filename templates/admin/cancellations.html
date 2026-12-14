@@ -1,0 +1,56 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Cancellations &amp; Refunds{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Cancellation &amp; Refund Ledger</h2>
+    <p class="text-muted mb-0">Audit cancelled tickets, cancellation charges, and simulated refund references</p>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#cancelTable"
+                   placeholder="Search PNR, refund reference, or passenger...">
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="cancelTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Refund Ref</th>
+                    <th>PNR</th>
+                    <th>Passenger</th>
+                    <th>Train &amp; Date</th>
+                    <th>Reason</th>
+                    <th>Charge</th>
+                    <th>Refunded</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cancellations %}
+                    <tr>
+                        <td><code>{{ c.refund_ref }}</code></td>
+                        <td><a href="{{ url_for('booking.view_ticket', pnr_number=c.pnr_number) }}"><code>{{ c.pnr_number }}</code></a></td>
+                        <td>{{ c.user_name }}</td>
+                        <td>{{ c.train_number }} ({{ c.journey_date_str }})</td>
+                        <td>{{ c.reason }}</td>
+                        <td class="text-danger">{{ c.cancellation_charge|inr }}</td>
+                        <td class="fw-bold text-success">{{ c.refund_amount|inr }}</td>
+                        <td><span class="badge sr-badge-confirmed">{{ c.refund_status }}</span></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No cancellations recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

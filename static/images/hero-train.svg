@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" fill="none">
+  <rect width="560" height="320" rx="24" fill="#102A4C"/>
+  <circle cx="430" cy="88" r="56" fill="#2563EB" fill-opacity="0.22"/>
+  <circle cx="430" cy="88" r="32" fill="#60A5FA" fill-opacity="0.28"/>
+  <path d="M0 248 H560" stroke="#3B82F6" stroke-width="3" stroke-opacity="0.45"/>
+  <path d="M0 262 H560" stroke="#93C5FD" stroke-width="2" stroke-dasharray="14 10" stroke-opacity="0.35"/>
+  <!-- High-Speed Train Body -->
+  <path d="M62 150 H386 C428 150 472 174 494 212 C499 221 493 234 481 234 H62 C54 234 48 228 48 220 V164 C48 156 54 150 62 150 Z" fill="#FFFFFF"/>
+  <path d="M48 205 H493 C496 218 492 234 481 234 H62 C54 234 48 228 48 220 V205 Z" fill="#2563EB"/>
+  <!-- Cockpit Windshield -->
+  <path d="M405 162 H446 C463 167 476 178 484 194 H405 V162 Z" fill="#0B1F3A"/>
+  <!-- Passenger Windows -->
+  <rect x="74" y="166" width="46" height="24" rx="5" fill="#1E3A8A"/>
+  <rect x="132" y="166" width="46" height="24" rx="5" fill="#1E3A8A"/>
+  <rect x="190" y="166" width="46" height="24" rx="5" fill="#1E3A8A"/>
+  <rect x="248" y="166" width="46" height="24" rx="5" fill="#1E3A8A"/>
+  <rect x="306" y="166" width="46" height="24" rx="5" fill="#1E3A8A"/>
+  <rect x="364" y="166" width="28" height="24" rx="5" fill="#1E3A8A"/>
+  <!-- Bogies / Wheels -->
+  <rect x="92" y="234" width="76" height="12" rx="6" fill="#0B1F3A"/>
+  <circle cx="110" cy="244" r="9" fill="#93C5FD"/>
+  <circle cx="150" cy="244" r="9" fill="#93C5FD"/>
+  <rect x="312" y="234" width="76" height="12" rx="6" fill="#0B1F3A"/>
+  <circle cx="330" cy="244" r="9" fill="#93C5FD"/>
+  <circle cx="370" cy="244" r="9" fill="#93C5FD"/>
+  <!-- Overhead Catenary -->
+  <path d="M180 150 L205 122 L230 150" stroke="#60A5FA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0 122 H560" stroke="#60A5FA" stroke-width="2" stroke-opacity="0.4"/>
+  <!-- Route Pins -->
+  <circle cx="96" cy="76" r="10" fill="#60A5FA"/>
+  <circle cx="240" cy="76" r="8" fill="#93C5FD"/>
+  <circle cx="364" cy="76" r="10" fill="#3B82F6"/>
+  <path d="M106 76 H232 M248 76 H354" stroke="#60A5FA" stroke-width="2.5" stroke-dasharray="6 6"/>
+  <text x="74" y="56" fill="#BFDBFE" font-family="sans-serif" font-size="13" font-weight="700">NDLS</text>
+  <text x="224" y="56" fill="#BFDBFE" font-family="sans-serif" font-size="13" font-weight="700">KOTA</text>
+  <text x="342" y="56" fill="#BFDBFE" font-family="sans-serif" font-size="13" font-weight="700">MMCT</text>
+</svg>

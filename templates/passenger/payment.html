@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Review &amp; Simulated Payment{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-center mb-4">
+        <div class="d-flex align-items-center gap-3 small fw-semibold">
+            <span class="badge bg-success rounded-pill px-3 py-2">1. Passenger Details</span>
+            <i class="bi bi-chevron-right text-muted"></i>
+            <span class="badge bg-primary rounded-pill px-3 py-2">2. Review &amp; Payment</span>
+            <i class="bi bi-chevron-right text-muted"></i>
+            <span class="badge bg-secondary bg-opacity-25 text-dark rounded-pill px-3 py-2">3. E-Ticket &amp; PNR</span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="sr-card p-4 mb-4">
+                <h4 class="fw-bold mb-3"><i class="bi bi-card-checklist text-primary me-2"></i>Booking Summary</h4>
+                <div class="p-3 rounded-3 bg-light border mb-3">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <div>
+                            <span class="badge bg-dark">{{ segment.train_number }}</span>
+                            <strong class="ms-1">{{ segment.train_name }}</strong>
+                            <div class="small text-muted mt-1">{{ segment.class_info.class_label }} &bull; Journey Date: {{ segment.journey_date }}</div>
+                        </div>
+                        <div class="text-md-end small">
+                            <strong>{{ segment.source_code }}</strong> ({{ segment.departure_time }}) &rarr; <strong>{{ segment.dest_code }}</strong> ({{ segment.arrival_time }})
+                            <div class="text-muted">{{ segment.duration_label }} &bull; {{ segment.distance_km }} km</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-2">Passengers ({{ pending.passengers|length }})</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-bordered align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Full Name</th>
+                                <th>Age</th>
+                                <th>Gender</th>
+                                <th>Berth Preference</th>
+                                <th class="text-end">Fare</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in pending.passengers %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td class="fw-semibold">{{ p.full_name }}</td>
+                                    <td>{{ p.age }}</td>
+                                    <td>{{ p.gender }}</td>
+                                    <td>{{ p.berth_preference }}</td>
+                                    <td class="text-end">{{ fare.per_passenger_fare|inr }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="small text-muted">
+                    E-ticket confirmation will be associated with <strong>{{ pending.contact_email }}</strong> &bull; Mobile: <strong>{{ pending.contact_phone }}</strong>
+                </div>
+            </div>
+
+            <!-- Simulated Payment Section -->
+            <div class="sr-card p-4">
+                <h4 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-2"></i>Simulated Payment Gateway</h4>
+                <div class="alert alert-info border-0 rounded-3 small mb-4">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>Academic Simulation:</strong> No real card details or financial transactions are performed. Choose a simulated payment mode below to confirm your reservation and generate a PNR.
+                </div>
+
+                <form method="post" action="{{ url_for('booking.confirm_booking') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="booking_token" value="{{ pending.token }}">
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3 w-100 cursor-pointer bg-light">
+                                <input class="form-check-input mt-0" type="radio" name="payment_method" value="UPI" checked>
+                                <div>
+                                    <div class="fw-bold"><i class="bi bi-qr-code text-primary me-1"></i>UPI (Simulated)</div>
+                                    <div class="small text-muted">Instant demo approval via SmartRail UPI</div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3 w-100 cursor-pointer bg-light">
+                                <input class="form-check-input mt-0" type="radio" name="payment_method" value="NetBanking">
+                                <div>
+                                    <div class="fw-bold"><i class="bi bi-bank text-primary me-1"></i>NetBanking (Simulated)</div>
+                                    <div class="small text-muted">Instant demo bank transfer</div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3 w-100 cursor-pointer bg-light">
+                                <input class="form-check-input mt-0" type="radio" name="payment_method" value="Debit Card (Demo)">
+                                <div>
+                                    <div class="fw-bold"><i class="bi bi-credit-card text-primary me-1"></i>Debit Card (Demo)</div>
+                                    <div class="small text-muted">Simulated card authorization (no number needed)</div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3 w-100 cursor-pointer bg-light">
+                                <input class="form-check-input mt-0" type="radio" name="payment_method" value="Wallet">
+                                <div>
+                                    <div class="fw-bold"><i class="bi bi-wallet2 text-primary me-1"></i>SmartRail Wallet</div>
+                                    <div class="small text-muted">Demo pre-loaded academic balance</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('booking.book_ticket', schedule_id=pending.schedule_id, src=pending.src, dst=pending.dst, travel_class=pending.travel_class) }}"
+                           class="btn btn-outline-secondary rounded-3">
+                            &larr; Edit Passengers
+                        </a>
+                        <button type="submit" class="btn btn-success fw-bold px-4 py-2 rounded-3">
+                            <i class="bi bi-lock-fill me-1"></i>Pay {{ fare.final_amount|inr }} &amp; Confirm Ticket
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sr-card p-4">
+                <h5 class="fw-bold mb-3">Fare Breakdown</h5>
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>Base Ticket Fare ({{ pending.passengers|length }} &times; {{ fare.base_per_passenger|inr }})</span>
+                    <span>{{ (fare.base_per_passenger * pending.passengers|length)|inr }}</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>AC GST (5%)</span>
+                    <span>{{ (fare.gst_per_passenger * pending.passengers|length)|inr }}</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>Convenience Fee</span>
+                    <span>{{ fare.convenience_fee|inr }}</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between fw-bold fs-5 text-primary">
+                    <span>Total Payable</span>
+                    <span>{{ fare.final_amount|inr }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}E-Ticket {{ booking.pnr_number }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+        <div>
+            <a href="{{ url_for('booking.my_bookings') if session.get('user_role') == 'passenger' else url_for('admin.bookings') }}"
+               class="btn btn-sm btn-outline-secondary rounded-3">
+                &larr; Back to Bookings
+            </a>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-sm btn-sr-primary">
+                <i class="bi bi-printer me-1"></i>Print Ticket
+            </button>
+            <button onclick="downloadTicket()" class="btn btn-sm btn-outline-primary rounded-3">
+                <i class="bi bi-download me-1"></i>Download E-Ticket
+            </button>
+        </div>
+    </div>
+
+    <div id="eticketPrintable" class="sr-ticket-sheet">
+        <div class="sr-ticket-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <div class="small text-info fw-semibold text-uppercase">SmartRail Electronic Reservation Slip</div>
+                <h3 class="fw-bold mb-0">PNR: {{ booking.pnr_number }}</h3>
+                <div class="small text-white-50">Booked on {{ booking.booked_at_str }}</div>
+            </div>
+            <div class="text-md-end">
+                {% if booking.effective_status == 'Confirmed' %}
+                    <span class="badge bg-success fs-6 px-3 py-2">CONFIRMED</span>
+                {% elif booking.effective_status == 'Completed' %}
+                    <span class="badge bg-info text-dark fs-6 px-3 py-2">COMPLETED</span>
+                {% else %}
+                    <span class="badge bg-danger fs-6 px-3 py-2">CANCELLED</span>
+                {% endif %}
+                <div class="small text-white-50 mt-1">Class: {{ booking.class_label }}</div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div class="row g-3 align-items-center pb-4 mb-4 border-bottom">
+                <div class="col-md-4">
+                    <div class="small text-muted">Train</div>
+                    <div class="fs-5 fw-bold">{{ booking.train_number }} - {{ booking.train_name }}</div>
+                    <span class="badge bg-primary bg-opacity-10 text-primary">{{ booking.train_type }}</span>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Boarding Station</div>
+                    <div class="fs-5 fw-bold text-primary">{{ booking.source_code }}</div>
+                    <div class="small fw-semibold">{{ booking.source_name }}</div>
+                    <div class="small text-muted">Dep: {{ booking.departure_time }} ({{ booking.journey_date_str }})</div>
+                </div>
+                <div class="col-md-2 text-md-center small text-muted">
+                    <div class="fw-semibold">{{ booking.duration_label }}</div>
+                    <div class="sr-route-line"></div>
+                    <div>{{ booking.distance_km }} km</div>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <div class="small text-muted">Destination Station</div>
+                    <div class="fs-5 fw-bold text-primary">{{ booking.dest_code }}</div>
+                    <div class="small fw-semibold">{{ booking.dest_name }}</div>
+                    <div class="small text-muted">Arr: {{ booking.arrival_time }}</div>
+                </div>
+            </div>
+
+            <h5 class="fw-bold mb-3">Passenger &amp; Berth Allocation</h5>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Passenger Name</th>
+                            <th>Age / Gender</th>
+                            <th>Coach</th>
+                            <th>Seat / Berth</th>
+                            <th>Status</th>
+                            <th class="text-end">Fare</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in booking.passengers %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td class="fw-bold">{{ p.full_name }}</td>
+                                <td>{{ p.age }} yrs / {{ p.gender }}</td>
+                                <td><span class="badge bg-dark">{{ p.coach_code or 'TBA' }}</span></td>
+                                <td class="fw-semibold">{{ p.seat_number or '-' }} ({{ p.berth_type or '-' }})</td>
+                                <td>
+                                    {% if p.passenger_status == 'Confirmed' %}
+                                        <span class="badge sr-badge-confirmed">CNF</span>
+                                    {% else %}
+                                        <span class="badge sr-badge-cancelled">CAN</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ p.fare|inr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 bg-light border h-100 small">
+                        <h6 class="fw-bold mb-2">Payment &amp; Contact</h6>
+                        {% if booking.payment %}
+                            <div><strong>Transaction Ref:</strong> <code>{{ booking.payment.transaction_ref }}</code></div>
+                            <div><strong>Method:</strong> {{ booking.payment.payment_method }}</div>
+                            <div><strong>Payment Status:</strong> {{ booking.payment.payment_status }}</div>
+                        {% endif %}
+                        <div><strong>Contact:</strong> {{ booking.contact_email }} &bull; {{ booking.contact_phone }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 bg-light border h-100 small">
+                        <h6 class="fw-bold mb-2">Fare Summary</h6>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Ticket Fare</span>
+                            <span>{{ booking.total_fare|inr }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Convenience Fee</span>
+                            <span>{{ booking.convenience_fee|inr }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-2">
+                            <span>Total Paid</span>
+                            <span class="text-primary">{{ booking.final_amount|inr }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if booking.cancellation %}
+                <div class="alert alert-danger border-0 rounded-3 mt-4 mb-0 small">
+                    <strong>Ticket Cancelled:</strong> Refund Ref <code>{{ booking.cancellation.refund_ref }}</code> &bull;
+                    Cancellation Charge: {{ booking.cancellation.cancellation_charge|inr }} &bull;
+                    <strong>Refund Processed: {{ booking.cancellation.refund_amount|inr }}</strong>
+                    ({{ booking.cancellation.reason }})
+                </div>
+            {% endif %}
+
+            <div class="small text-muted text-center mt-4 pt-3 border-top">
+                SmartRail Academic Demonstration E-Ticket &bull; Carry a valid Government Photo ID during simulated journey verification. Not connected to official IRCTC.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function downloadTicket() {
+    const ticketEl = document.getElementById("eticketPrintable");
+    if (!ticketEl) return;
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SmartRail E-Ticket - {{ booking.pnr_number }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { padding: 24px; font-family: system-ui, sans-serif; background: #f8fafc; }
+.sr-ticket-sheet { max-width: 900px; margin: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
+.sr-ticket-header { background: #0B1F3A; color: #fff; padding: 20px; }
+</style>
+</head>
+<body>${ticketEl.outerHTML}</body>
+</html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "SmartRail-Ticket-{{ booking.pnr_number }}.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

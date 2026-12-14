@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">My Bookings</h2>
+            <p class="text-muted mb-0">View tickets, download e-slips, or cancel upcoming reservations.</p>
+        </div>
+        <a href="{{ url_for('main.search') }}" class="btn btn-sr-primary">
+            <i class="bi bi-plus-circle me-1"></i>New Reservation
+        </a>
+    </div>
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2">
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'upcoming' %}active{% else %}bg-white border text-dark{% endif %}"
+               href="{{ url_for('booking.my_bookings', tab='upcoming') }}">
+                Upcoming ({{ bookings_data.upcoming|length }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'completed' %}active{% else %}bg-white border text-dark{% endif %}"
+               href="{{ url_for('booking.my_bookings', tab='completed') }}">
+                Completed ({{ bookings_data.completed|length }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'cancelled' %}active{% else %}bg-white border text-dark{% endif %}"
+               href="{{ url_for('booking.my_bookings', tab='cancelled') }}">
+                Cancelled ({{ bookings_data.cancelled|length }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'all' %}active{% else %}bg-white border text-dark{% endif %}"
+               href="{{ url_for('booking.my_bookings', tab='all') }}">
+                All ({{ bookings_data.all|length }})
+            </a>
+        </li>
+    </ul>
+
+    {% set current_list = bookings_data.get(active_tab, bookings_data.upcoming) %}
+
+    {% if current_list %}
+        <div class="d-grid gap-3">
+            {% for b in current_list %}
+                <div class="sr-card p-4">
+                    <div class="row align-items-center g-3">
+                        <div class="col-lg-4">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-dark">{{ b.train_number }}</span>
+                                <span class="fw-bold">{{ b.train_name }}</span>
+                            </div>
+                            <div class="small text-muted">
+                                PNR: <code class="fw-bold text-primary">{{ b.pnr_number }}</code> &bull;
+                                Class: <strong>{{ b.travel_class }}</strong>
+                            </div>
+                            <div class="small text-muted">
+                                Passengers: {{ b.passengers|length }} &bull; Booked: {{ b.booked_at_str }}
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="fw-semibold">
+                                {{ b.source_code }} ({{ b.departure_time }}) &rarr; {{ b.dest_code }} ({{ b.arrival_time }})
+                            </div>
+                            <div class="small text-muted">Journey Date: <strong>{{ b.journey_date_str }}</strong></div>
+                            <div class="small text-muted">
+                                Seats:
+                                {% for p in b.passengers %}
+                                    <span class="badge bg-light text-dark border">{{ p.coach_code }}-{{ p.seat_number }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-lg-4 text-lg-end">
+                            <div class="mb-2">
+                                {% if b.effective_status == 'Confirmed' %}
+                                    <span class="badge sr-badge-confirmed px-3 py-1">Confirmed</span>
+                                {% elif b.effective_status == 'Completed' %}
+                                    <span class="badge sr-badge-completed px-3 py-1">Completed</span>
+                                {% else %}
+                                    <span class="badge sr-badge-cancelled px-3 py-1">Cancelled</span>
+                                {% endif %}
+                                <span class="ms-2 fw-bold fs-5">{{ b.final_amount|inr }}</span>
+                            </div>
+                            <div class="d-flex justify-content-lg-end gap-2 flex-wrap">
+                                <a href="{{ url_for('booking.view_ticket', pnr_number=b.pnr_number) }}" class="btn btn-sm btn-outline-primary rounded-3">
+                                    <i class="bi bi-file-earmark-text me-1"></i>View / Download Ticket
+                                </a>
+                                {% if b.effective_status == 'Confirmed' %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-3"
+                                            data-bs-toggle="modal" data-bs-target="#cancelModal-{{ b.pnr_number }}">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel Ticket
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if b.cancellation %}
+                        <div class="mt-3 pt-2 border-top small text-danger">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Cancelled ({{ b.cancellation.reason }}) &bull;
+                            Refund Processed: <strong>{{ b.cancellation.refund_amount|inr }}</strong> (Ref: <code>{{ b.cancellation.refund_ref }}</code>)
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if b.effective_status == 'Confirmed' %}
+                    <div class="modal fade" id="cancelModal-{{ b.pnr_number }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('booking.cancel_ticket', pnr_number=b.pnr_number) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">Cancel Ticket (PNR {{ b.pnr_number }})</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p class="small text-muted">
+                                            Cancelling <strong>{{ b.train_number }} {{ b.train_name }}</strong> on <strong>{{ b.journey_date_str }}</strong> will release all {{ b.passengers|length }} allocated seat(s) and trigger a simulated refund (15% or min ₹120/pax cancellation fee deducted from ticket fare; convenience fee non-refundable).
+                                        </p>
+                                        <label class="form-label small fw-semibold">Reason for Cancellation</label>
+                                        <select name="reason" class="form-select">
+                                            <option value="Travel plan changed">Travel plan changed</option>
+                                            <option value="Booked alternative train">Booked alternative train</option>
+                                            <option value="Medical or personal emergency">Medical or personal emergency</option>
+                                            <option value="Schedule inconvenience">Schedule inconvenience</option>
+                                        </select>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Keep Ticket</button>
+                                        <button type="submit" class="btn btn-danger rounded-3">Confirm Cancellation</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="sr-card p-5 text-center text-muted">
+            <i class="bi bi-ticket-perforated display-5 d-block mb-2"></i>
+            No bookings in this category.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

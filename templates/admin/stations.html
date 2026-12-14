@@ -1,0 +1,170 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Station Management{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Station Management</h2>
+        <p class="text-muted mb-0">Manage railway stations, codes, platforms, and zones</p>
+    </div>
+    <button class="btn btn-sr-primary" data-bs-toggle="modal" data-bs-target="#addStationModal">
+        <i class="bi bi-plus-circle me-1"></i>Add Station
+    </button>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#stationsTable"
+                   placeholder="Search by code, name, city, or state...">
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="stationsTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Station Name</th>
+                    <th>City &amp; State</th>
+                    <th>Zone</th>
+                    <th>Platforms</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stations %}
+                    <tr>
+                        <td><span class="badge bg-primary">{{ s.code }}</span></td>
+                        <td class="fw-bold">{{ s.name }}</td>
+                        <td>{{ s.city }}, {{ s.state }}</td>
+                        <td>{{ s.zone }}</td>
+                        <td>{{ s.platforms }}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStationModal-{{ s.id }}"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delStationModal-{{ s.id }}"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="editStationModal-{{ s.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('admin.stations') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="station_id" value="{{ s.id }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">Edit Station {{ s.code }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body row g-3">
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Code</label>
+                                            <input type="text" name="code" class="form-control" value="{{ s.code }}" required>
+                                        </div>
+                                        <div class="col-8">
+                                            <label class="form-label small fw-semibold">Station Name</label>
+                                            <input type="text" name="name" class="form-control" value="{{ s.name }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">City</label>
+                                            <input type="text" name="city" class="form-control" value="{{ s.city }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">State</label>
+                                            <input type="text" name="state" class="form-control" value="{{ s.state }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Platforms</label>
+                                            <input type="number" name="platforms" class="form-control" value="{{ s.platforms }}" min="1" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Zone</label>
+                                            <input type="text" name="zone" class="form-control" value="{{ s.zone }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sr-primary">Update</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="delStationModal-{{ s.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('admin.stations') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="station_id" value="{{ s.id }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold text-danger">Remove Station</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">Delete station <strong>{{ s.code }} - {{ s.name }}</strong>?</div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-danger rounded-3">Delete</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addStationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" action="{{ url_for('admin.stations') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="add">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Add Station</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Code</label>
+                        <input type="text" name="code" class="form-control" placeholder="e.g. VGLJ" required>
+                    </div>
+                    <div class="col-8">
+                        <label class="form-label small fw-semibold">Station Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Virangana Lakshmibai" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">City</label>
+                        <input type="text" name="city" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">State</label>
+                        <input type="text" name="state" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Platforms</label>
+                        <input type="number" name="platforms" class="form-control" value="4" min="1" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Zone</label>
+                        <input type="text" name="zone" class="form-control" value="NCR" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sr-primary">Create Station</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

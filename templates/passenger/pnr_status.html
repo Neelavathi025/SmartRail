@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}PNR Status Enquiry{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="sr-card p-4 p-md-5 mb-4">
+                <div class="text-center mb-4">
+                    <span class="sr-stat-icon mb-2"><i class="bi bi-upc-scan"></i></span>
+                    <h2 class="fw-bold mb-1">PNR Status Enquiry</h2>
+                    <p class="text-muted mb-0">Enter your 10-digit SmartRail PNR number to view live booking, coach, and berth details.</p>
+                </div>
+
+                <form method="get" action="{{ url_for('main.pnr_status') }}" class="row g-2 justify-content-center">
+                    <div class="col-md-7">
+                        <input type="text" name="pnr" class="form-control form-control-lg text-center fw-bold"
+                               value="{{ pnr }}" placeholder="Enter 10-digit PNR (e.g. 8429104512)" maxlength="10" required>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-sr-primary btn-lg">
+                            <i class="bi bi-search me-1"></i>Check Status
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center small text-muted mt-3">
+                    Sample PNRs to try:
+                    <a href="{{ url_for('main.pnr_status', pnr='8429104512') }}" class="badge bg-light text-primary border text-decoration-none">8429104512 (Confirmed)</a>
+                    <a href="{{ url_for('main.pnr_status', pnr='6190347821') }}" class="badge bg-light text-primary border text-decoration-none">6190347821 (Completed)</a>
+                    <a href="{{ url_for('main.pnr_status', pnr='7351902844') }}" class="badge bg-light text-primary border text-decoration-none">7351902844 (Cancelled)</a>
+                </div>
+            </div>
+
+            {% if booking %}
+                <div class="sr-card p-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+                        <div>
+                            <div class="small text-muted">PNR Number</div>
+                            <h4 class="fw-bold mb-0">{{ booking.pnr_number }}</h4>
+                        </div>
+                        <div class="text-md-end">
+                            {% if booking.effective_status == 'Confirmed' %}
+                                <span class="badge sr-badge-confirmed fs-6 px-3 py-2">CONFIRMED</span>
+                            {% elif booking.effective_status == 'Completed' %}
+                                <span class="badge sr-badge-completed fs-6 px-3 py-2">COMPLETED</span>
+                            {% else %}
+                                <span class="badge sr-badge-cancelled fs-6 px-3 py-2">CANCELLED</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="small text-muted">Train</div>
+                            <div class="fw-bold">{{ booking.train_number }} {{ booking.train_name }}</div>
+                            <div class="small text-muted">{{ booking.class_label }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="small text-muted">Route &amp; Timings</div>
+                            <div class="fw-bold">{{ booking.source_code }} ({{ booking.departure_time }}) &rarr; {{ booking.dest_code }} ({{ booking.arrival_time }})</div>
+                            <div class="small text-muted">{{ booking.source_city }} to {{ booking.dest_city }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="small text-muted">Journey Date &amp; Schedule</div>
+                            <div class="fw-bold">{{ booking.journey_date_str }}</div>
+                            <div class="small text-muted">Train Status: {{ booking.schedule_status }}</div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mb-2">Passenger &amp; Coach/Seat Information</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Passenger Name</th>
+                                    <th>Age / Gender</th>
+                                    <th>Coach</th>
+                                    <th>Seat / Berth</th>
+                                    <th>Current Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in booking.passengers %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td class="fw-semibold">{{ p.full_name }}</td>
+                                        <td>{{ p.age }} / {{ p.gender }}</td>
+                                        <td><span class="badge bg-dark">{{ p.coach_code or '-' }}</span></td>
+                                        <td>{{ p.seat_number or '-' }} ({{ p.berth_type or '-' }})</td>
+                                        <td>
+                                            {% if p.passenger_status == 'Confirmed' %}
+                                                <span class="badge sr-badge-confirmed">Confirmed</span>
+                                            {% else %}
+                                                <span class="badge sr-badge-cancelled">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if booking.cancellation %}
+                        <div class="alert alert-danger border-0 rounded-3 mt-3 mb-0 small">
+                            <strong>Refund Summary:</strong> Refund of {{ booking.cancellation.refund_amount|inr }} processed (Ref: <code>{{ booking.cancellation.refund_ref }}</code>).
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

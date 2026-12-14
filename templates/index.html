@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="sr-hero">
+    <div class="container position-relative">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="sr-hero-badge mb-3">
+                    <i class="bi bi-stars"></i> Academic Demonstration Platform &bull; Indian Rail Sample Network
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    Seamless Railway Reservations &amp; Smart Journey Management
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Search intercity express, Rajdhani, Shatabdi, and Vande Bharat routes, check live coach-wise berth availability, book confirmed e-tickets, and track PNR status in seconds.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('main.pnr_status') }}" class="btn btn-outline-light rounded-3 px-4 py-2">
+                        <i class="bi bi-upc-scan me-2"></i>Check PNR Status
+                    </a>
+                    {% if not session.get('user_id') %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-light text-primary fw-semibold rounded-3 px-4 py-2">
+                            <i class="bi bi-person-check me-2"></i>Demo Accounts &amp; Login
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block text-center">
+                <img src="{{ url_for('static', filename='images/hero-train.svg') }}" alt="SmartRail Express Train Illustration" class="img-fluid rounded-4 shadow-lg">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Floating Train Search Widget -->
+<section class="sr-search-floating">
+    <div class="container">
+        <div class="sr-card p-4 p-lg-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-train-front text-primary me-2"></i>Book Train Tickets</h5>
+                <span class="small text-muted">Instant seat allocation &amp; PNR generation</span>
+            </div>
+            <form action="{{ url_for('main.search') }}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted">From Station</label>
+                    <select name="from" class="form-select" required>
+                        <option value="">Select Origin Station</option>
+                        {% for s in stations %}
+                            <option value="{{ s.code }}" {% if s.code == 'NDLS' %}selected{% endif %}>
+                                {{ s.code }} - {{ s.city }} ({{ s.name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1 text-center d-none d-md-block">
+                    <button type="button" class="btn btn-outline-primary rounded-circle" data-swap-stations title="Swap Stations">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </button>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted">To Station</label>
+                    <select name="to" class="form-select" required>
+                        <option value="">Select Destination Station</option>
+                        {% for s in stations %}
+                            <option value="{{ s.code }}" {% if s.code == 'MMCT' %}selected{% endif %}>
+                                {{ s.code }} - {{ s.city }} ({{ s.name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-muted">Journey Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ default_date }}" min="{{ today_str }}" required>
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
+                    <div class="small text-muted">
+                        <i class="bi bi-info-circle me-1"></i>Schedules seeded for today through the next 7 days.
+                    </div>
+                    <button type="submit" class="btn btn-sr-primary px-4 py-2">
+                        <i class="bi bi-search me-2"></i>Search Trains
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Routes -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Popular Corridors</span>
+                <h2 class="fw-bold mb-0">Top Indian Railway Routes</h2>
+            </div>
+            <a href="{{ url_for('main.search') }}" class="btn btn-outline-primary btn-sm rounded-3">
+                Explore All Routes <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="row g-3">
+            {% for r in popular_routes %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="sr-card sr-card-hover p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary bg-opacity-10 text-primary">{{ r.train_type }}</span>
+                                <span class="small text-muted"><i class="bi bi-clock me-1"></i>{{ r.duration }}</span>
+                            </div>
+                            <h5 class="fw-bold mb-1">
+                                {{ r.source_city }} ({{ r.source_code }}) <i class="bi bi-arrow-right text-primary mx-1"></i> {{ r.dest_city }} ({{ r.dest_code }})
+                            </h5>
+                            <p class="small text-muted mb-3">{{ r.train_number }} &bull; {{ r.train_name }}</p>
+                        </div>
+                        <a href="{{ url_for('main.search', **{'from': r.source_code, 'to': r.dest_code, 'date': default_date}) }}"
+                           class="btn btn-sm btn-outline-primary w-100 rounded-3">
+                            Check Availability &amp; Fares
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Features & Services -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-semibold small text-uppercase">Platform Capabilities</span>
+            <h2 class="fw-bold">Designed for Passengers &amp; Rail Operations</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="p-3 rounded-4 h-100 border bg-light bg-opacity-50">
+                    <div class="sr-stat-icon mb-3"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <h5 class="fw-bold">Live Seat Inventory</h5>
+                    <p class="small text-muted mb-0">Transactional seat locking prevents double-booking and updates class availability immediately.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-3 rounded-4 h-100 border bg-light bg-opacity-50">
+                    <div class="sr-stat-icon mb-3"><i class="bi bi-ticket-perforated-fill"></i></div>
+                    <h5 class="fw-bold">Instant E-Tickets &amp; PNR</h5>
+                    <p class="small text-muted mb-0">Generate unique 10-digit PNRs with coach, seat, and berth assignments ready to print or download.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-3 rounded-4 h-100 border bg-light bg-opacity-50">
+                    <div class="sr-stat-icon mb-3"><i class="bi bi-arrow-counterclockwise"></i></div>
+                    <h5 class="fw-bold">One-Click Cancellation</h5>
+                    <p class="small text-muted mb-0">Cancel upcoming tickets anytime with automated refund calculation and instant seat release.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-3 rounded-4 h-100 border bg-light bg-opacity-50">
+                    <div class="sr-stat-icon mb-3"><i class="bi bi-shield-check"></i></div>
+                    <h5 class="fw-bold">Admin Control Suite</h5>
+                    <p class="small text-muted mb-0">Manage trains, stations, intermediate routes, daily schedules, coaches, and passenger bookings.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

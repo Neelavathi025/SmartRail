@@ -1,0 +1,244 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Train Management{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Train Management</h2>
+        <p class="text-muted mb-0">Add, edit, search, or remove railway services</p>
+    </div>
+    <button class="btn btn-sr-primary" data-bs-toggle="modal" data-bs-target="#addTrainModal">
+        <i class="bi bi-plus-circle me-1"></i>Add New Train
+    </button>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#trainsTable"
+                   placeholder="Search by train number, name, or city...">
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+            {% if q %}<a href="{{ url_for('admin.trains') }}" class="btn btn-outline-secondary rounded-3">Reset</a>{% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="trainsTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Train #</th>
+                    <th>Train Name &amp; Type</th>
+                    <th>Origin &rarr; Destination</th>
+                    <th>Distance</th>
+                    <th>Coaches / Seats</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in trains %}
+                    <tr>
+                        <td><span class="badge bg-dark">{{ t.train_number }}</span></td>
+                        <td>
+                            <div class="fw-bold">{{ t.train_name }}</div>
+                            <div class="text-muted">{{ t.train_type }} &bull; {{ t.running_days }}</div>
+                        </td>
+                        <td>{{ t.source_code }} ({{ t.source_city }}) &rarr; {{ t.dest_code }} ({{ t.dest_city }})</td>
+                        <td>{{ t.total_distance_km }} km</td>
+                        <td>{{ t.coach_count }} coaches / {{ t.total_capacity }} seats</td>
+                        <td>
+                            <span class="badge {% if t.status == 'Active' %}sr-badge-confirmed{% else %}sr-badge-warning{% endif %}">{{ t.status }}</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin.routes_view', train_id=t.id) }}" class="btn btn-outline-secondary" title="Routes">
+                                    <i class="bi bi-signpost-split"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editTrainModal-{{ t.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteTrainModal-{{ t.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Edit Train Modal -->
+                    <div class="modal fade" id="editTrainModal-{{ t.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('admin.trains') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="train_id" value="{{ t.id }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">Edit Train {{ t.train_number }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Train Number</label>
+                                                <input type="text" name="train_number" class="form-control" value="{{ t.train_number }}" required>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <label class="form-label small fw-semibold">Train Name</label>
+                                                <input type="text" name="train_name" class="form-control" value="{{ t.train_name }}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Type</label>
+                                                <select name="train_type" class="form-select">
+                                                    {% for tt in ['Rajdhani', 'Shatabdi', 'Vande Bharat', 'Superfast', 'Express', 'Mail'] %}
+                                                        <option value="{{ tt }}" {% if t.train_type == tt %}selected{% endif %}>{{ tt }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Source Station</label>
+                                                <select name="source_station_id" class="form-select" required>
+                                                    {% for s in stations %}
+                                                        <option value="{{ s.id }}" {% if s.id == t.source_station_id %}selected{% endif %}>{{ s.code }} - {{ s.city }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Destination Station</label>
+                                                <select name="destination_station_id" class="form-select" required>
+                                                    {% for s in stations %}
+                                                        <option value="{{ s.id }}" {% if s.id == t.destination_station_id %}selected{% endif %}>{{ s.code }} - {{ s.city }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Distance (km)</label>
+                                                <input type="number" name="total_distance_km" class="form-control" value="{{ t.total_distance_km }}" min="1" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Running Days</label>
+                                                <input type="text" name="running_days" class="form-control" value="{{ t.running_days }}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-semibold">Status</label>
+                                                <select name="status" class="form-select">
+                                                    {% for st in ['Active', 'Inactive', 'Maintenance'] %}
+                                                        <option value="{{ st }}" {% if t.status == st %}selected{% endif %}>{{ st }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sr-primary">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delete Train Modal -->
+                    <div class="modal fade" id="deleteTrainModal-{{ t.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <form method="post" action="{{ url_for('admin.trains') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="train_id" value="{{ t.id }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold text-danger">Delete Train</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        Are you sure you want to delete <strong>{{ t.train_number }} - {{ t.train_name }}</strong>?
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-danger rounded-3">Delete Train</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Train Modal -->
+<div class="modal fade" id="addTrainModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" action="{{ url_for('admin.trains') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="add">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Add New Train</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Train Number</label>
+                            <input type="text" name="train_number" class="form-control" placeholder="e.g. 12420" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Train Name</label>
+                            <input type="text" name="train_name" class="form-control" placeholder="e.g. Gomti Express" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Train Type</label>
+                            <select name="train_type" class="form-select">
+                                {% for tt in ['Rajdhani', 'Shatabdi', 'Vande Bharat', 'Superfast', 'Express', 'Mail'] %}
+                                    <option value="{{ tt }}">{{ tt }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Source Station</label>
+                            <select name="source_station_id" class="form-select" required>
+                                {% for s in stations %}
+                                    <option value="{{ s.id }}">{{ s.code }} - {{ s.city }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Destination Station</label>
+                            <select name="destination_station_id" class="form-select" required>
+                                {% for s in stations %}
+                                    <option value="{{ s.id }}">{{ s.code }} - {{ s.city }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Distance (km)</label>
+                            <input type="number" name="total_distance_km" class="form-control" value="500" min="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Running Days</label>
+                            <input type="text" name="running_days" class="form-control" value="Daily" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sr-primary">Create Train</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

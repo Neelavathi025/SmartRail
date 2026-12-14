@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sr-admin-wrapper">
+    <aside class="sr-admin-sidebar">
+        <div class="px-2 mb-3">
+            <div class="small text-uppercase text-muted fw-bold">Admin Operations</div>
+            <div class="small text-primary fw-semibold">{{ session.get('user_name') }}</div>
+        </div>
+        <nav class="nav flex-column sr-admin-nav">
+            <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.trains' %}active{% endif %}" href="{{ url_for('admin.trains') }}">
+                <i class="bi bi-train-front"></i> Trains
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.stations' %}active{% endif %}" href="{{ url_for('admin.stations') }}">
+                <i class="bi bi-geo-alt"></i> Stations
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.routes_view' %}active{% endif %}" href="{{ url_for('admin.routes_view') }}">
+                <i class="bi bi-signpost-split"></i> Routes
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.schedules' %}active{% endif %}" href="{{ url_for('admin.schedules') }}">
+                <i class="bi bi-calendar3"></i> Schedules
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.coaches' %}active{% endif %}" href="{{ url_for('admin.coaches') }}">
+                <i class="bi bi-grid-3x3-gap"></i> Coaches &amp; Seats
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.passengers' %}active{% endif %}" href="{{ url_for('admin.passengers') }}">
+                <i class="bi bi-people"></i> Passengers
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.bookings' %}active{% endif %}" href="{{ url_for('admin.bookings') }}">
+                <i class="bi bi-ticket-detailed"></i> Bookings
+            </a>
+            <a class="nav-link {% if request.endpoint == 'admin.cancellations' %}active{% endif %}" href="{{ url_for('admin.cancellations') }}">
+                <i class="bi bi-arrow-counterclockwise"></i> Cancellations
+            </a>
+        </nav>
+    </aside>
+
+    <section class="sr-admin-content">
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

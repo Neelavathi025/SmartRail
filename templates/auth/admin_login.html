@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="sr-card p-4 p-md-5 border-top border-4 border-primary">
+                <div class="text-center mb-4">
+                    <span class="sr-stat-icon mb-2 bg-dark text-white"><i class="bi bi-shield-lock-fill"></i></span>
+                    <h3 class="fw-bold mb-1">Administrator Console</h3>
+                    <p class="small text-muted mb-0">Authorized railway operations staff access only</p>
+                </div>
+
+                <form method="post" action="{{ url_for('auth.admin_login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Admin Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ email }}" required placeholder="admin@smartrail.in">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" required placeholder="Enter admin password">
+                    </div>
+
+                    <button type="submit" class="btn btn-sr-navy w-100 py-2 mb-3">
+                        <i class="bi bi-unlock me-1"></i>Access Admin Dashboard
+                    </button>
+                </form>
+
+                <div class="p-3 rounded-3 bg-light border small mb-3">
+                    <div class="fw-bold text-dark mb-1"><i class="bi bi-key me-1"></i>Demo Admin Credentials</div>
+                    <div>Email: <code>admin@smartrail.in</code></div>
+                    <div>Password: <code>Admin@1234</code></div>
+                </div>
+
+                <div class="text-center small">
+                    <a href="{{ url_for('auth.login') }}" class="text-muted">&larr; Back to Passenger Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

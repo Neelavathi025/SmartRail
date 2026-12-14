@@ -1,0 +1,72 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Passenger Management{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Registered Passengers</h2>
+    <p class="text-muted mb-0">View registered passenger profiles, booking counts, and account status</p>
+</div>
+
+<div class="sr-card p-3 mb-4">
+    <form method="get" class="row g-2">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control" data-table-filter="#paxTable"
+                   placeholder="Search passenger name, email, or phone...">
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-primary rounded-3">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="sr-card p-3">
+    <div class="table-responsive">
+        <table id="paxTable" class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Passenger</th>
+                    <th>Contact</th>
+                    <th>ID Proof</th>
+                    <th>Bookings</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in passengers %}
+                    <tr>
+                        <td>#{{ u.id }}</td>
+                        <td>
+                            <div class="fw-bold">{{ u.full_name }}</div>
+                            <div class="text-muted">{{ u.age or '-' }} yrs / {{ u.gender or '-' }}</div>
+                        </td>
+                        <td>
+                            <div>{{ u.email }}</div>
+                            <div class="text-muted">{{ u.phone }}</div>
+                        </td>
+                        <td>{{ u.id_proof_type }} ({{ u.id_proof_number or 'N/A' }})</td>
+                        <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ u.total_bookings }}</span></td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge sr-badge-confirmed">Active</span>
+                            {% else %}
+                                <span class="badge sr-badge-cancelled">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{{ url_for('admin.passengers') }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
